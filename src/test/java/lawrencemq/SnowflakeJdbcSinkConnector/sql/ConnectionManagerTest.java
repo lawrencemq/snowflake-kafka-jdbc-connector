@@ -5,6 +5,7 @@ import org.apache.kafka.connect.errors.*;
 import org.junit.jupiter.api.Test;
 
 import java.sql.Connection;
+import java.sql.DriverManager;
 import java.sql.SQLException;
 import java.util.Map;
 import java.util.Properties;
@@ -13,6 +14,7 @@ import java.util.stream.Stream;
 
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_ACCOUNT;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_DB;
+import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_PASSPHRASE;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_PRIVATE_KEY_FILE_PASSPHRASE;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_RETRY_BACKOFF_MS;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_ROLE;
@@ -20,6 +22,8 @@ import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnec
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_TABLE;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_USER_NAME;
 import static lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig.SNOWFLAKE_WAREHOUSE;
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -77,6 +81,29 @@ class ConnectionManagerTest {
 
         // Ensures stores the connection for a fast retrieval for other threads
         assertSame(manager.getConnection(), connection);
+    }
+
+    @Test
+    void usesConfiguredCredentials() {
+        Properties captured = new Properties();
+        ConnectionManager manager = new ConnectionManager(genConfig(Map.of(SNOWFLAKE_PASSPHRASE, "configuredPassword"))){
+            @Override
+            protected Connection getSnowflakeConnection(String url, Properties props) {
+                captured.putAll(props);
+                return mock(Connection.class);
+            }
+        };
+
+        manager.getConnection();
+
+        assertEquals("testUser", captured.getProperty("user"));
+        assertEquals("configuredPassword", captured.getProperty("password"));
+        assertEquals("butterCup123!", captured.getProperty("private_key_file_pwd"));
+    }
+
+    @Test
+    void snowflakeDriverIsRegistered() throws SQLException {
+        assertNotNull(DriverManager.getDriver("jdbc:snowflake://example.snowflakecomputing.com"));
     }
 
     @Test
