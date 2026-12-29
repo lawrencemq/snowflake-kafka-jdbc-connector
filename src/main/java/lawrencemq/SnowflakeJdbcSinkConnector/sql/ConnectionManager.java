@@ -2,7 +2,6 @@ package lawrencemq.SnowflakeJdbcSinkConnector.sql;
 
 
 import lawrencemq.SnowflakeJdbcSinkConnector.sink.SnowflakeJdbcSinkConnectorConfig;
-import net.snowflake.client.jdbc.*;
 import org.apache.kafka.connect.errors.ConnectException;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -10,7 +9,6 @@ import org.slf4j.LoggerFactory;
 import java.sql.*;
 import java.util.Objects;
 import java.util.Properties;
-import java.util.stream.Collectors;
 
 
 public class ConnectionManager implements AutoCloseable {
@@ -62,10 +60,8 @@ public class ConnectionManager implements AutoCloseable {
         Properties props = createConnectionProps();
 
         log.info("JDBC connection URL: " + url);
-        log.info("JDBC connection properties: " + props.entrySet()
-                .stream()
-                .map(e -> e.getKey() + ":" + e.getValue())
-                .collect(Collectors.joining(", ")));
+        // Only log property names: the values include the password and private key passphrase
+        log.info("JDBC connection properties set: {}", props.stringPropertyNames());
 
         for (int attemptCount = 1; attemptCount <= maxConnectionAttempts; attemptCount++) {
             log.info("Attempt {} to open connection to {}", attemptCount, url);
@@ -108,7 +104,7 @@ public class ConnectionManager implements AutoCloseable {
             props.put("private_key_file_pwd", config.privateKeyFilePassphrase.value());
         }
         if(config.passphrase.value().length() > 0) {
-            props.put("password", "2i5DDQLGiZP7XbX");
+            props.put("password", config.passphrase.value());
         }
 
 
