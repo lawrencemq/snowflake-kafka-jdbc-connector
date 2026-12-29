@@ -54,6 +54,8 @@ Find more documentation for this connector on the Confluent wiki [here](#)
 
 The Confluent platform is required to test locally as well as a Snowflake account with ample user permissions.
 
+The connector is built for Java 17, so both the build and the Kafka Connect workers that run it need Java 17 or newer.
+
 At the time of this writing, Confluent 7.2.2 is used. 
 
 Follow the [quickstart](https://docs.confluent.io/platform/current/platform-quickstart.html#prerequisites) instructions for Confluent to set up a cluster locally - use the `tar archive` over the Docker. 
